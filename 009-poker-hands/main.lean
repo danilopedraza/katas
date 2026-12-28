@@ -4,6 +4,7 @@ inductive Suit where
   | hearts
   | spades
   deriving Ord
+  deriving instance BEq for Suit
 
 inductive Value where
   | two
@@ -20,6 +21,7 @@ inductive Value where
   | king
   | ace
   deriving Ord
+  deriving instance BEq for Value
 
 structure Card where
   value: Value
@@ -39,10 +41,11 @@ inductive HandKind where
   | fourOfAKind
   | straightFlush
   deriving Ord
+  deriving instance BEq for HandKind
 
 structure HandValue where
   kind: HandKind
-  score: Nat
+  value: Value
   deriving Ord
 
 structure Hand where
@@ -50,5 +53,16 @@ structure Hand where
   sorted: ∀ (i j : Fin 5), i ≤ j → cards[i] ≤ cards[j]
 
 def value(hand: Hand) : HandValue := sorry
+
+theorem straight_flush (value: Hand → HandValue) :
+  ∀ (hand : Hand),
+    (
+      ∀ (i j : Fin 5),
+        hand.cards[i].suit == hand.cards[j].suit ∧
+        (i ≠ j → hand.cards[i].value ≠ hand.cards[j].value)
+    ) → (
+      (value hand).kind == straightFlush ∧
+      (value hand).value == hand.cards[4].value
+    ) := sorry
 
 def main : IO Unit := IO.println "foo"

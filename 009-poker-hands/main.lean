@@ -96,6 +96,18 @@ theorem two_positions_of_two_countP {α : Type} (p : α → Bool) :
           · rw [List.getElem_cons_succ a l j (by simp only [List.length_cons]; omega)]
             exact hpj
 
+-- If some element of the list satisfies the predicate, the search returns one that does.
+theorem find?_eq_some_of_mem {α : Type} (p : α → Bool) :
+    ∀ (l : List α) (x : α), x ∈ l → p x = true →
+      ∃ y, l.find? p = some y ∧ p y = true
+  | [], x, hx, _ => by simp at hx
+  | a :: l, x, hx, hpx => by
+      by_cases hp : p a = true
+      · exact ⟨a, by simp [hp], hp⟩
+      · obtain ⟨y, hy, hpy⟩ :=
+          find?_eq_some_of_mem p l x ((List.mem_cons.mp hx).resolve_left (fun e => hp (e ▸ hpx))) hpx
+        exact ⟨y, by simp [hp, hy], hpy⟩
+
 -- In a five-card hand, at most one value can occur four times.
 theorem eq_of_count_four (hand : Hand) {a b : Nat}
     (ha : count hand a = 4) (hb : count hand b = 4) : a = b := by
@@ -177,27 +189,19 @@ theorem four_of_a_kind :
     have heq' : cardValue + i.val = cardValue + j.val := (beq_iff_eq).mp heq
     have hlt : i.val < j.val := Fin.lt_def.mp hij
     omega
-  -- Some card carries the four-time value, so the search in `value` finds one.
-  have hex : ∃ c, c ∈ hand.cards.toList ∧ (count hand c.value == 4) = true := by
-    obtain ⟨c, hcm, hcv⟩ :=
-      (List.countP_pos_iff (l := hand.cards.toList) (p := fun c => c.value == cardValue)).mp
-        (show 0 < count hand cardValue by omega)
-    exact ⟨c, hcm, by rw [(beq_iff_eq).mp hcv]; exact h⟩
-  have hfne : hand.cards.toList.find? (fun c => count hand c.value == 4) ≠ none := by
-    intro hall
-    obtain ⟨c, hcm, hcc⟩ := hex
-    exact absurd hcc ((List.find?_eq_none).mp hall c hcm)
-  cases hf : hand.cards.toList.find? (fun c => count hand c.value == 4) with
-  | none => exact absurd hf hfne
-  | some f =>
-      have hpf : (count hand f.value == 4) = true :=
-        List.find?_some (l := hand.cards.toList)
-          (p := fun c : Card => count hand c.value == 4) hf
-      have hfv : f.value = cardValue := eq_of_count_four hand ((beq_iff_eq).mp hpf) hc
-      simp only [value, hnsf, ite_false, hf]
-      constructor
-      · decide
-      · rw [hfv]
-        exact beq_self_eq_true _
+  -- The search in `value` finds a card, and its value is the four-time value.
+  obtain ⟨c, hcm, hcc⟩ :=
+    (List.countP_pos_iff (l := hand.cards.toList) (p := fun c : Card => c.value == cardValue)).mp
+      (show 0 < count hand cardValue by omega)
+  obtain ⟨found, hf, hpf⟩ :=
+    find?_eq_some_of_mem (fun c : Card => count hand c.value == 4) hand.cards.toList c hcm
+      (by rw [(beq_iff_eq).mp hcc]; exact h)
+  have hfv : found.value = cardValue :=
+    eq_of_count_four hand ((beq_iff_eq).mp hpf) hc
+  simp only [value, hnsf, ite_false, hf]
+  constructor
+  · decide
+  · rw [hfv]
+    exact beq_self_eq_true _
 
 def main : IO Unit := IO.println "foo"

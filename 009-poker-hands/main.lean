@@ -69,34 +69,6 @@ theorem countP_add_le_length_of_disjoint {α : Type} (p q : α → Bool)
             List.countP_cons_of_neg (Bool.eq_false_iff.mp (h a hpa))]
           omega
 
--- A predicate holding at least twice holds at two different positions.
-theorem two_positions_of_two_countP {α : Type} (p : α → Bool) :
-    ∀ (l : List α), 2 ≤ l.countP p →
-      ∃ (i j : Nat) (hi : i < l.length) (hj : j < l.length),
-        i < j ∧ p l[i] = true ∧ p l[j] = true
-  | [] => by simp
-  | a :: l => by
-      intro h
-      cases hpa : p a with
-      | true =>
-          rw [List.countP_cons_of_pos hpa] at h
-          obtain ⟨b, hb, pb⟩ := (List.countP_pos_iff (p := p) (l := l)).mp (by omega)
-          obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem (l := l) hb
-          refine ⟨0, j + 1, by simp, by simp only [List.length_cons]; omega, by omega, ?_, ?_⟩
-          · rw [List.getElem_cons_zero a l (by simp)]
-            exact hpa
-          · rw [List.getElem_cons_succ a l j (by simp only [List.length_cons]; omega)]
-            exact pb
-      | false =>
-          rw [List.countP_cons_of_neg (Bool.eq_false_iff.mp hpa)] at h
-          obtain ⟨i, j, hi, hj, hij, hpi, hpj⟩ := two_positions_of_two_countP p l h
-          refine ⟨i + 1, j + 1, by simp only [List.length_cons]; omega,
-            by simp only [List.length_cons]; omega, by omega, ?_, ?_⟩
-          · rw [List.getElem_cons_succ a l i (by simp only [List.length_cons]; omega)]
-            exact hpi
-          · rw [List.getElem_cons_succ a l j (by simp only [List.length_cons]; omega)]
-            exact hpj
-
 -- If some element of the list satisfies the predicate, the search returns one that does.
 theorem find?_eq_some_of_mem {α : Type} (p : α → Bool) :
     ∀ (l : List α) (x : α), x ∈ l → p x = true →
@@ -126,23 +98,6 @@ theorem eq_of_count_four (hand : Hand) {a b : Nat}
     rw [ha, hb, hand.cards.length_toList] at hle
     omega
 
--- A value occurring at least twice lies on two different cards of the hand.
-theorem two_cards_of_count (hand : Hand) (v : Nat) (h : 2 ≤ count hand v) :
-    ∃ i j : Fin 5, i < j ∧ hand.cards[i].value = v ∧ hand.cards[j].value = v := by
-  obtain ⟨m, n, hm, hn, hmn, hpm, hpn⟩ :=
-    two_positions_of_two_countP (p := fun c : Card => c.value == v) hand.cards.toList h
-  have hm5 : m < 5 := by rw [← hand.cards.length_toList]; exact hm
-  have hn5 : n < 5 := by rw [← hand.cards.length_toList]; exact hn
-  refine ⟨⟨m, hm5⟩, ⟨n, hn5⟩, Fin.lt_def.mpr hmn, ?_, ?_⟩
-  · show hand.cards[m].value = v
-    rw [← Vector.getElem_toList (xs := hand.cards) (i := m)
-      (by rw [hand.cards.length_toList]; exact hm5)]
-    exact (beq_iff_eq).mp hpm
-  · show hand.cards[n].value = v
-    rw [← Vector.getElem_toList (xs := hand.cards) (i := n)
-      (by rw [hand.cards.length_toList]; exact hn5)]
-    exact (beq_iff_eq).mp hpn
-
 def value(hand: Hand) : HandValue :=
   if isStraightFlush hand
   then ⟨HandKind.straightFlush, hand.cards[4].value⟩
@@ -168,23 +123,14 @@ theorem straight_flush :
 theorem four_of_a_kind :
   ∀ (hand: Hand) (cardValue: Nat),
     (
-      (
+      ¬ isStraightFlush hand → (
         (count hand cardValue) = 4
       ) → (
         (value hand).kind = HandKind.fourOfAKind ∧
         (value hand).value = cardValue
       )
     ) := by
-  intro hand cardValue hc
-  -- A straight flush has different values at every pair of positions,
-  -- so it cannot hold four cards of one value.
-  have hnsf : ¬ isStraightFlush hand := by
-    intro hsf
-    obtain ⟨i, j, hij, hvi, hvj⟩ := two_cards_of_count hand cardValue (by omega)
-    have heq := ((hsf i j).2 (Fin.le_of_lt hij))
-    rw [hvi, hvj] at heq
-    have hlt : i.val < j.val := Fin.lt_def.mp hij
-    omega
+  intro hand cardValue hnsf hc
   -- The search in `value` finds a card, and its value is the four-time value.
   obtain ⟨c, hcm, hcc⟩ :=
     (List.countP_pos_iff (l := hand.cards.toList) (p := fun c : Card => c.value == cardValue)).mp

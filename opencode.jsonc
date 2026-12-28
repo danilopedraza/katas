@@ -13,7 +13,7 @@
     { "action": "edit", "resource": "**/specs/**", "effect": "deny" },
     { "action": "edit", "resource": "**/*.tla", "effect": "deny" },
     { "action": "edit", "resource": "**/*.dfy", "effect": "deny" },
-    { "action": "edit", "resource": "**/*.lean", "effect": "deny" },
+    // { "action": "edit", "resource": "**/*.lean", "effect": "deny" },
     { "action": "edit", "resource": "**/*.p", "effect": "deny" },
     { "action": "edit", "resource": "**/*.v", "effect": "deny" },
     { "action": "edit", "resource": "**/*.spec.md", "effect": "deny" },

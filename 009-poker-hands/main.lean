@@ -114,6 +114,23 @@ theorem eq_of_count_four (hand : Hand) {a b : Nat}
       rw [ha, hb, hand.cards.length_toList] at hle
       omega
 
+-- A value occurring at least twice lies on two different cards of the hand.
+theorem two_cards_of_count (hand : Hand) (v : Nat) (h : 2 ≤ count hand v) :
+    ∃ i j : Fin 5, i < j ∧ hand.cards[i].value = v ∧ hand.cards[j].value = v := by
+  obtain ⟨m, n, hm, hn, hmn, hpm, hpn⟩ :=
+    two_positions_of_two_countP (p := fun c : Card => c.value == v) hand.cards.toList h
+  have hm5 : m < 5 := by rw [← hand.cards.length_toList]; exact hm
+  have hn5 : n < 5 := by rw [← hand.cards.length_toList]; exact hn
+  refine ⟨⟨m, hm5⟩, ⟨n, hn5⟩, Fin.lt_def.mpr hmn, ?_, ?_⟩
+  · show hand.cards[m].value = v
+    rw [← Vector.getElem_toList (xs := hand.cards) (i := m)
+      (by rw [hand.cards.length_toList]; exact hm5)]
+    exact (beq_iff_eq).mp hpm
+  · show hand.cards[n].value = v
+    rw [← Vector.getElem_toList (xs := hand.cards) (i := n)
+      (by rw [hand.cards.length_toList]; exact hn5)]
+    exact (beq_iff_eq).mp hpn
+
 def value(hand: Hand) : HandValue :=
   if isStraightFlush hand
   then ⟨HandKind.straightFlush, hand.cards[4].value⟩
@@ -154,26 +171,11 @@ theorem four_of_a_kind :
   -- so it cannot hold four cards of one value.
   have hnsf : ¬ isStraightFlush hand := by
     intro hsf
-    obtain ⟨i, j, hi, hj, hij, hpi, hpj⟩ :=
-      two_positions_of_two_countP (p := fun c : Card => c.value == cardValue) hand.cards.toList
-        (show 2 ≤ count hand cardValue by omega)
-    have hi5 : i < 5 := by rw [← hand.cards.length_toList]; exact hi
-    have hj5 : j < 5 := by rw [← hand.cards.length_toList]; exact hj
-    have hgi : hand.cards.toList[i] = hand.cards[i] :=
-      Vector.getElem_toList (xs := hand.cards) (i := i) (by rw [hand.cards.length_toList]; exact hi5)
-    have hgj : hand.cards.toList[j] = hand.cards[j] :=
-      Vector.getElem_toList (xs := hand.cards) (i := j) (by rw [hand.cards.length_toList]; exact hj5)
-    have hvi : hand.cards[(⟨i, hi5⟩ : Fin 5)].value = cardValue := by
-      show hand.cards[i].value = cardValue
-      rw [← hgi]
-      exact (beq_iff_eq).mp hpi
-    have hvj : hand.cards[(⟨j, hj5⟩ : Fin 5)].value = cardValue := by
-      show hand.cards[j].value = cardValue
-      rw [← hgj]
-      exact (beq_iff_eq).mp hpj
-    have heq := ((hsf (⟨i, hi5⟩ : Fin 5) (⟨j, hj5⟩ : Fin 5)).2 (Fin.le_of_lt hij))
+    obtain ⟨i, j, hij, hvi, hvj⟩ := two_cards_of_count hand cardValue (by omega)
+    have heq := ((hsf i j).2 (Fin.le_of_lt hij))
     rw [hvi, hvj] at heq
-    have heq' : cardValue + i = cardValue + j := (beq_iff_eq).mp heq
+    have heq' : cardValue + i.val = cardValue + j.val := (beq_iff_eq).mp heq
+    have hlt : i.val < j.val := Fin.lt_def.mp hij
     omega
   -- Some card carries the four-time value, so the search in `value` finds one.
   have hex : ∃ c, c ∈ hand.cards.toList ∧ (count hand c.value == 4) = true := by

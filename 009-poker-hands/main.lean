@@ -6,26 +6,10 @@ inductive Suit where
   deriving Ord
   deriving instance BEq for Suit
 
-inductive Value where
-  | two
-  | three
-  | four
-  | five
-  | six
-  | seven
-  | eight
-  | nine
-  | ten
-  | joker
-  | queen
-  | king
-  | ace
-  deriving Ord
-  deriving instance BEq for Value
-
 structure Card where
-  value: Value
+  value: Nat
   suit: Suit
+  value_restricted: 2 ≤ value ∧ value ≤ 14
   deriving Ord
 
 instance : LE Card := leOfOrd
@@ -45,7 +29,7 @@ inductive HandKind where
 
 structure HandValue where
   kind: HandKind
-  value: Value
+  value: Nat
   deriving Ord
 
 structure Hand where
@@ -59,7 +43,7 @@ theorem straight_flush :
     (
       ∀ (i j : Fin 5),
         hand.cards[i].suit == hand.cards[j].suit ∧
-        (i ≠ j → hand.cards[i].value ≠ hand.cards[j].value)
+        (i ≤ j → hand.cards[j].value + i == hand.cards[i].value + j)
     ) → (
       (value hand).kind == straightFlush ∧
       (value hand).value == hand.cards[4].value

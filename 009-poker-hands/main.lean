@@ -55,15 +55,18 @@ theorem countP_add_le_length_of_disjoint {α : Type} (p q : α → Bool)
   | [] => by simp
   | a :: l => by
       have ih := countP_add_le_length_of_disjoint p q h l
-      have h0 : (if false = true then 1 else 0) = 0 := rfl
-      simp only [List.countP_cons, List.length_cons]
+      have hq_len : List.countP q l ≤ l.length := List.countP_le_length
+      simp only [List.length_cons]
       cases hpa : p a with
       | false =>
-          cases hqa : q a <;> simp only [h0, ite_true] <;> omega
-      | true =>
+          rw [List.countP_cons_of_neg (Bool.eq_false_iff.mp hpa)]
           cases hqa : q a with
-          | true => exact absurd (h a hpa) (by rw [hqa]; exact Bool.noConfusion)
-          | false => simp only [h0, ite_true]; omega
+          | false => rw [List.countP_cons_of_neg (Bool.eq_false_iff.mp hqa)]; omega
+          | true => rw [List.countP_cons_of_pos hqa]; omega
+      | true =>
+          rw [List.countP_cons_of_pos hpa,
+            List.countP_cons_of_neg (Bool.eq_false_iff.mp (h a hpa))]
+          omega
 
 -- A predicate holding at least twice holds at two different positions.
 theorem two_positions_of_two_countP {α : Type} (p : α → Bool) :
@@ -73,12 +76,9 @@ theorem two_positions_of_two_countP {α : Type} (p : α → Bool) :
   | [] => by simp
   | a :: l => by
       intro h
-      have h0 : (if false = true then 1 else 0) = 0 := rfl
-      have h1 : (if true = true then 1 else 0) = 1 := rfl
-      simp only [List.countP_cons] at h
       cases hpa : p a with
       | true =>
-          rw [hpa, h1] at h
+          rw [List.countP_cons_of_pos hpa] at h
           obtain ⟨b, hb, pb⟩ := (List.countP_pos_iff (p := p) (l := l)).mp (by omega)
           obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem (l := l) hb
           refine ⟨0, j + 1, by simp, by simp only [List.length_cons]; omega, by omega, ?_, ?_⟩
@@ -87,7 +87,7 @@ theorem two_positions_of_two_countP {α : Type} (p : α → Bool) :
           · rw [List.getElem_cons_succ a l j (by simp only [List.length_cons]; omega)]
             exact pb
       | false =>
-          rw [hpa, h0, Nat.add_zero] at h
+          rw [List.countP_cons_of_neg (Bool.eq_false_iff.mp hpa)] at h
           obtain ⟨i, j, hi, hj, hij, hpi, hpj⟩ := two_positions_of_two_countP p l h
           refine ⟨i + 1, j + 1, by simp only [List.length_cons]; omega,
             by simp only [List.length_cons]; omega, by omega, ?_, ?_⟩

@@ -139,7 +139,7 @@ theorem straight_flush :
   · exact beq_self_eq_true _
 
 theorem four_of_a_kind :
-  ∀ (hand: Hand) (cardValue: Nat) (lb: 2 ≤ cardValue) (ub: cardValue ≤ 14),
+  ∀ (hand: Hand) (cardValue: Nat),
     (
       (
         (count hand cardValue) == 4
@@ -148,7 +148,7 @@ theorem four_of_a_kind :
         (value hand).value == cardValue
       )
     ) := by
-  intro hand cardValue _lb _ub h
+  intro hand cardValue h
   have hc : count hand cardValue = 4 := (beq_iff_eq).mp h
   -- A straight flush has different values at every pair of positions,
   -- so it cannot hold four cards of one value.

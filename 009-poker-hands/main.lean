@@ -45,7 +45,7 @@ theorem straight_flush :
         hand.cards[i].suit == hand.cards[j].suit ∧
         (i ≤ j → hand.cards[j].value + i == hand.cards[i].value + j)
     ) → (
-      (value hand).kind == straightFlush ∧
+      (value hand).kind == HandKind.straightFlush ∧
       (value hand).value == hand.cards[4].value
     ) := sorry
 

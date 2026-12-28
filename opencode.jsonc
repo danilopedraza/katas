@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Protected: tests and formal specifications. OpenCode cannot modify these
+  // files; the model sees a denial reason instead of an edit going through.
+  "permissions": [
+    // --- tests ---
+    { "action": "edit", "resource": "**/tests.js", "effect": "deny" },
+    { "action": "edit", "resource": "**/tests/**", "effect": "deny" },
+    { "action": "edit", "resource": "**/*_test.go", "effect": "deny" },
+    { "action": "edit", "resource": "**/*_test.rs", "effect": "deny" },
+    { "action": "edit", "resource": "**/test_*.py", "effect": "deny" },
+    // --- formal specifications ---
+    { "action": "edit", "resource": "**/specs/**", "effect": "deny" },
+    { "action": "edit", "resource": "**/*.tla", "effect": "deny" },
+    { "action": "edit", "resource": "**/*.dfy", "effect": "deny" },
+    { "action": "edit", "resource": "**/*.lean", "effect": "deny" },
+    { "action": "edit", "resource": "**/*.p", "effect": "deny" },
+    { "action": "edit", "resource": "**/*.v", "effect": "deny" },
+    { "action": "edit", "resource": "**/*.spec.md", "effect": "deny" },
+  ],
+}

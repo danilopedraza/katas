@@ -54,7 +54,7 @@ structure Hand where
 
 def value(hand: Hand) : HandValue := sorry
 
-theorem straight_flush (value: Hand → HandValue) :
+theorem straight_flush :
   ∀ (hand : Hand),
     (
       ∀ (i j : Fin 5),

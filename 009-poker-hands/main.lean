@@ -50,6 +50,9 @@ def value(hand: Hand) : HandValue :=
   then ⟨HandKind.straightFlush, hand.cards[4].value⟩
   else ⟨HandKind.highCard, hand.cards[4].value⟩
 
+def count(hand: Hand) (cardValue: Nat) : Nat :=
+  hand.cards.toList.countP (fun card => card.value == cardValue)
+
 theorem straight_flush :
   ∀ (hand : Hand),
     (
@@ -66,5 +69,16 @@ theorem straight_flush :
   constructor
   · decide
   · exact beq_self_eq_true _
+
+theorem four_of_a_kind :
+  ∀ (hand: Hand) (cardValue: Nat) (lb: 2 ≤ cardValue) (ub: cardValue ≤ 14),
+    (
+      (
+        (count hand cardValue) == 4
+      ) → (
+        (value hand).kind == HandKind.fourOfAKind ∧
+        (value hand).value == cardValue
+      )
+    ) := by sorry
 
 def main : IO Unit := IO.println "foo"

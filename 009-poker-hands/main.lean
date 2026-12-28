@@ -111,20 +111,19 @@ theorem find?_eq_some_of_mem {α : Type} (p : α → Bool) :
 -- In a five-card hand, at most one value can occur four times.
 theorem eq_of_count_four (hand : Hand) {a b : Nat}
     (ha : count hand a = 4) (hb : count hand b = 4) : a = b := by
-  cases Classical.em (a = b) with
-  | inl h => exact h
-  | inr hab =>
-      exfalso
-      have hdis : ∀ c : Card, (c.value == a) = true → (c.value == b) = false := by
-        intro c hca
-        cases hcb : (c.value == b) with
-        | true => exact absurd (beq_iff_eq.mp hcb) (by rw [(beq_iff_eq).mp hca]; exact hab)
-        | false => rfl
-      have hle := countP_add_le_length_of_disjoint
-        (fun c => c.value == a) (fun c => c.value == b) hdis hand.cards.toList
-      unfold count at ha hb
-      rw [ha, hb, hand.cards.length_toList] at hle
-      omega
+  by_cases hab : a = b
+  · exact hab
+  · exfalso
+    have hdis : ∀ c : Card, (c.value == a) = true → (c.value == b) = false := by
+      intro c hca
+      cases hcb : (c.value == b) with
+      | true => exact absurd (beq_iff_eq.mp hcb) (by rw [(beq_iff_eq).mp hca]; exact hab)
+      | false => rfl
+    have hle := countP_add_le_length_of_disjoint
+      (fun c => c.value == a) (fun c => c.value == b) hdis hand.cards.toList
+    unfold count at ha hb
+    rw [ha, hb, hand.cards.length_toList] at hle
+    omega
 
 -- A value occurring at least twice lies on two different cards of the hand.
 theorem two_cards_of_count (hand : Hand) (v : Nat) (h : 2 ≤ count hand v) :

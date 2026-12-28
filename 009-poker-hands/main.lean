@@ -36,7 +36,19 @@ structure Hand where
   cards: Vector Card 5
   sorted: ∀ (i j : Fin 5), i ≤ j → cards[i] ≤ cards[j]
 
-def value(hand: Hand) : HandValue := sorry
+def isStraightFlush(hand: Hand) : Prop :=
+  ∀ (i j : Fin 5),
+    hand.cards[i].suit == hand.cards[j].suit ∧
+    (i ≤ j → hand.cards[j].value + i == hand.cards[i].value + j)
+
+instance (hand: Hand) : Decidable (isStraightFlush hand) := by
+  unfold isStraightFlush
+  infer_instance
+
+def value(hand: Hand) : HandValue :=
+  if isStraightFlush hand
+  then ⟨HandKind.straightFlush, hand.cards[4].value⟩
+  else ⟨HandKind.highCard, hand.cards[4].value⟩
 
 theorem straight_flush :
   ∀ (hand : Hand),
@@ -47,6 +59,12 @@ theorem straight_flush :
     ) → (
       (value hand).kind == HandKind.straightFlush ∧
       (value hand).value == hand.cards[4].value
-    ) := sorry
+    ) := by
+  intro hand h
+  have h' : isStraightFlush hand := h
+  simp only [value, h', ite_true]
+  constructor
+  · decide
+  · exact beq_self_eq_true _
 
 def main : IO Unit := IO.println "foo"

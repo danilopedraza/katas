@@ -5,6 +5,7 @@ inductive Suit where
   | spades
   deriving Ord
   deriving instance BEq for Suit
+  deriving instance DecidableEq for Suit
 
 structure Card where
   value: Nat
@@ -38,8 +39,8 @@ structure Hand where
 
 def isStraightFlush(hand: Hand) : Prop :=
   ∀ (i j : Fin 5),
-    hand.cards[i].suit == hand.cards[j].suit ∧
-    (i ≤ j → hand.cards[j].value + i == hand.cards[i].value + j)
+    hand.cards[i].suit = hand.cards[j].suit ∧
+    (i ≤ j → hand.cards[j].value + i = hand.cards[i].value + j)
 
 instance (hand: Hand) : Decidable (isStraightFlush hand) := by
   unfold isStraightFlush
@@ -153,31 +154,28 @@ theorem straight_flush :
   ∀ (hand : Hand),
     (
       ∀ (i j : Fin 5),
-        hand.cards[i].suit == hand.cards[j].suit ∧
-        (i ≤ j → hand.cards[j].value + i == hand.cards[i].value + j)
+        hand.cards[i].suit = hand.cards[j].suit ∧
+        (i ≤ j → hand.cards[j].value + i = hand.cards[i].value + j)
     ) → (
-      (value hand).kind == HandKind.straightFlush ∧
-      (value hand).value == hand.cards[4].value
+      (value hand).kind = HandKind.straightFlush ∧
+      (value hand).value = hand.cards[4].value
     ) := by
   intro hand h
   have h' : isStraightFlush hand := h
   simp only [value, h', ite_true]
-  constructor
-  · decide
-  · exact beq_self_eq_true _
+  exact ⟨trivial, trivial⟩
 
 theorem four_of_a_kind :
   ∀ (hand: Hand) (cardValue: Nat),
     (
       (
-        (count hand cardValue) == 4
+        (count hand cardValue) = 4
       ) → (
-        (value hand).kind == HandKind.fourOfAKind ∧
-        (value hand).value == cardValue
+        (value hand).kind = HandKind.fourOfAKind ∧
+        (value hand).value = cardValue
       )
     ) := by
-  intro hand cardValue h
-  have hc : count hand cardValue = 4 := (beq_iff_eq).mp h
+  intro hand cardValue hc
   -- A straight flush has different values at every pair of positions,
   -- so it cannot hold four cards of one value.
   have hnsf : ¬ isStraightFlush hand := by
@@ -185,7 +183,6 @@ theorem four_of_a_kind :
     obtain ⟨i, j, hij, hvi, hvj⟩ := two_cards_of_count hand cardValue (by omega)
     have heq := ((hsf i j).2 (Fin.le_of_lt hij))
     rw [hvi, hvj] at heq
-    have heq' : cardValue + i.val = cardValue + j.val := (beq_iff_eq).mp heq
     have hlt : i.val < j.val := Fin.lt_def.mp hij
     omega
   -- The search in `value` finds a card, and its value is the four-time value.
@@ -194,13 +191,10 @@ theorem four_of_a_kind :
       (show 0 < count hand cardValue by omega)
   obtain ⟨found, hf, hpf⟩ :=
     find?_eq_some_of_mem (fun c : Card => count hand c.value == 4) hand.cards.toList c hcm
-      (by rw [(beq_iff_eq).mp hcc]; exact h)
+      (beq_iff_eq.mpr (by rw [(beq_iff_eq).mp hcc]; exact hc))
   have hfv : found.value = cardValue :=
     eq_of_count_four hand ((beq_iff_eq).mp hpf) hc
   simp only [value, hnsf, ite_false, hf]
-  constructor
-  · decide
-  · rw [hfv]
-    exact beq_self_eq_true _
+  exact ⟨trivial, hfv⟩
 
 def main : IO Unit := IO.println "foo"

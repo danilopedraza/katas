@@ -81,9 +81,9 @@ theorem find?_eq_some_of_mem {α : Type} (p : α → Bool) :
           find?_eq_some_of_mem p l x ((List.mem_cons.mp hx).resolve_left (fun e => hp (e ▸ hpx))) hpx
         exact ⟨y, by simp [hp, hy], hpy⟩
 
--- In a five-card hand, at most one value can occur four times.
-theorem eq_of_count_four (hand : Hand) {a b : Nat}
-    (ha : count hand a = 4) (hb : count hand b = 4) : a = b := by
+-- In a five-card hand, two values whose occurrence counts sum to more than 5 must coincide.
+theorem eq_of_count_add_gt (hand : Hand) {a b m n : Nat}
+    (ha : count hand a = m) (hb : count hand b = n) (h : m + n > 5) : a = b := by
   by_cases hab : a = b
   · exact hab
   · exfalso
@@ -103,6 +103,8 @@ def value(hand: Hand) : HandValue :=
   then ⟨HandKind.straightFlush, hand.cards[4].value⟩
   else if let some card := hand.cards.toList.find? (fun card => count hand card.value == 4)
   then ⟨HandKind.fourOfAKind, card.value⟩
+  else if let some card := hand.cards.toList.find? (fun card => count hand card.value == 3)
+  then ⟨HandKind.fullHouse, card.value⟩
   else ⟨HandKind.highCard, hand.cards[4].value⟩
 
 theorem straight_flush :
@@ -139,7 +141,7 @@ theorem four_of_a_kind :
     find?_eq_some_of_mem (fun c : Card => count hand c.value == 4) hand.cards.toList c hcm
       (beq_iff_eq.mpr (by rw [(beq_iff_eq).mp hcc]; exact hc))
   have hfv : found.value = cardValue :=
-    eq_of_count_four hand ((beq_iff_eq).mp hpf) hc
+    eq_of_count_add_gt hand (beq_iff_eq.mp hpf) hc (by omega)
   simp only [value, hnsf, ite_false, hf]
   exact ⟨trivial, hfv⟩
 
@@ -153,6 +155,42 @@ theorem full_house :
         (value hand).kind = HandKind.fullHouse ∧
         (value hand).value = cardValue1
       )
-    ) := by sorry
+    ) := by
+  intro hand cardValue1 cardValue2 hnsf hc
+  obtain ⟨hc1, hc2⟩ := hc
+  -- Three cards have `cardValue1` and two have `cardValue2`, so no value occurs four times.
+  have hno4 : ∀ c : Nat, count hand c ≠ 4 := by
+    intro c h4
+    by_cases hv1 : c = cardValue1
+    · rw [hv1, hc1] at h4; omega
+    · by_cases hv2 : c = cardValue2
+      · rw [hv2, hc2] at h4; omega
+      · exfalso
+        have hdis : ∀ x : Card, (x.value == c) = true → (x.value == cardValue1) = false := by
+          intro x hx
+          cases hxb : (x.value == cardValue1) with
+          | true => exact absurd (beq_iff_eq.mp hxb) (by rw [(beq_iff_eq).mp hx]; exact hv1)
+          | false => rfl
+        have hle := countP_add_le_length_of_disjoint
+          (fun x => x.value == c) (fun x => x.value == cardValue1) hdis hand.cards.toList
+        unfold count at h4 hc1
+        rw [h4, hc1, hand.cards.length_toList] at hle
+        omega
+  -- The four-of-a-kind search finds nothing.
+  have h4none : hand.cards.toList.find? (fun card => count hand card.value == 4) = none := by
+    rw [List.find?_eq_none]
+    intro card _ htrue
+    exact hno4 card.value (beq_iff_eq.mp htrue)
+  -- The search in `value` finds a card, and its value is the three-time value.
+  obtain ⟨c, hcm, hcc⟩ :=
+    (List.countP_pos_iff (l := hand.cards.toList) (p := fun c : Card => c.value == cardValue1)).mp
+      (show 0 < count hand cardValue1 by omega)
+  obtain ⟨found, hf, hpf⟩ :=
+    find?_eq_some_of_mem (fun c : Card => count hand c.value == 3) hand.cards.toList c hcm
+      (beq_iff_eq.mpr (by rw [(beq_iff_eq).mp hcc]; exact hc1))
+  have hfv : found.value = cardValue1 :=
+    eq_of_count_add_gt hand (beq_iff_eq.mp hpf) hc1 (by omega)
+  simp only [value, hnsf, ite_false, h4none, hf]
+  exact ⟨trivial, hfv⟩
 
 def main : IO Unit := IO.println "foo"

@@ -143,4 +143,16 @@ theorem four_of_a_kind :
   simp only [value, hnsf, ite_false, hf]
   exact ⟨trivial, hfv⟩
 
+theorem full_house :
+  ∀ (hand: Hand) (cardValue1 cardValue2: Nat),
+    (
+      ¬ isStraightFlush hand → (
+        (count hand cardValue1) = 3 ∧
+        (count hand cardValue2) = 2
+      ) → (
+        (value hand).kind = HandKind.fullHouse ∧
+        (value hand).value = cardValue1
+      )
+    ) := by sorry
+
 def main : IO Unit := IO.println "foo"
